@@ -16,7 +16,13 @@ src = ["src"]
 # Basic errors, unused code, import sorting, and required module docstrings.
 select = ["E4", "E7", "E9", "F", "I", "D100", "D104"]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "--strict-config --strict-markers"
+
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

@@ -1,16 +1,14 @@
 """Check that the public health endpoint reports the application is running."""
 
-import unittest
-
 from fastapi.testclient import TestClient
 
 from main import app
 
 
-class HealthCheckTests(unittest.TestCase):
-    def test_health_check_is_public_and_returns_ok(self) -> None:
-        with TestClient(app) as client:
-            response = client.get("/health")
+def test_health_check_is_public_and_returns_ok() -> None:
+    """Demonstrate a pytest test by calling the API without credentials."""
+    with TestClient(app) as client:
+        response = client.get("/health")
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok"})
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
