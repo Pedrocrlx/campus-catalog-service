@@ -119,6 +119,47 @@ Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
 
 ## Browse the catalog
 
+### Sample seed data
+
+[`seed.json`](seed.json) contains eight illustrative catalog configurations:
+laptops, cameras, tablets, and headphones. These are demonstration records, not
+verified campus inventory. Each configuration has a stable UUID, including
+separate IDs for the 16 GB and 32 GB laptop configurations. Existing sample model
+IDs are preserved. The file contains a plain JSON array suitable for a seed loader;
+physical units and availability belong to the Loan Service.
+
+Start the local environment:
+
+```sh
+make up
+```
+
+On a fresh data volume, the emulator runs
+[`01-seed-catalog.csh`](scripts/cosmos-init/01-seed-catalog.csh) automatically.
+This Cosmos DB Shell script creates the `campus-catalog` database and
+`catalog-data` container with partition key `/id`, then imports `seed.json`.
+Compose mounts the script at `/init` and enables `ENABLE_INIT_DATA`.
+
+Existing data volumes skip startup initialization. Restarting containers does not
+reload edits to `seed.json`. To initialize from scratch, run `make down-clean`
+and then `make up`. **This deletes all data in the local Compose volumes.**
+To import updated sample records into an existing initialized container without
+resetting the volume, run:
+
+```sh
+docker compose exec -T cosmos cosmoshell.sh -c 'import /seed/seed.json --database=campus-catalog --container=catalog-data --mode=upsert'
+```
+
+That import replaces matching IDs and leaves other records intact. No Python
+seeding script or Cosmos SDK installation is needed.
+
+The API still uses its in-memory adapter, so seeding does not change `/devices`
+yet. This command targets only the local emulator. Azure seeding will use a
+separate write-capable identity and pre-provisioned resources; the API's runtime
+identity will remain read-only.
+
+### Public endpoint
+
 Open `http://127.0.0.1:8000/devices` in your browser, or run:
 
 ```sh

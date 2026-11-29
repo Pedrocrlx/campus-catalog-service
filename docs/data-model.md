@@ -33,3 +33,23 @@ their display names and specifications distinguish them.
 Several physical units can match the same catalog entry. Physical units and
 availability belong to the Loan Service, which references the catalog entry's
 ID. They are not fields on `DeviceModel`.
+
+## Cosmos DB storage
+
+Use the same container settings in the local emulator and Azure:
+
+| Setting | Value |
+| --- | --- |
+| Container name | `catalog-data` |
+| Partition key path | `/id` |
+| Document ID | The configuration's UUID, stored as a string |
+
+Define `/id` when provisioning the container. Each document's partition-key value
+is its own `id`; no additional field is needed in `DeviceModel` or `seed.json`.
+Keep IDs stable across seed runs. When reading one configuration, pass the same
+UUID string as both the item ID and partition-key value.
+
+This choice supports direct reads by configuration ID. Listing or filtering by
+brand, model, or category requires queries across partitions. The emulator startup
+script provisions these settings locally. Azure provisioning and the Cosmos
+repository adapter have not been implemented yet.

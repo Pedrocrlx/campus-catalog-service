@@ -15,12 +15,15 @@ services:
     environment:
       PROTOCOL: http
       ENABLE_TELEMETRY: "false"
+      ENABLE_INIT_DATA: "true"
     ports:
       - "127.0.0.1:8081:8081"
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:1234:1234"
     volumes:
       - cosmos-data:/data
+      - ./scripts/cosmos-init:/init:ro
+      - ./seed.json:/seed/seed.json:ro
 
 volumes:
   cosmos-data:

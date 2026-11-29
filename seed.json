@@ -1,0 +1,66 @@
+[
+  {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "name": "MacBook Pro M2 — 16 GB RAM / 512 GB SSD",
+    "model": "MacBook Pro M2",
+    "brand": "Apple",
+    "category": "Laptop",
+    "specifications": {"memory_gb": 16, "storage_gb": 512, "storage_type": "SSD"}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "name": "MacBook Pro M2 — 32 GB RAM / 1 TB SSD",
+    "model": "MacBook Pro M2",
+    "brand": "Apple",
+    "category": "Laptop",
+    "specifications": {"memory_gb": 32, "storage_gb": 1024, "storage_type": "SSD"}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "name": "Canon EOS R50 — 18–45 mm lens kit",
+    "model": "EOS R50",
+    "brand": "Canon",
+    "category": "Camera",
+    "specifications": {"camera_type": "Mirrorless", "lens": "18–45 mm", "included_accessories": ["Battery", "Charger", "Carry bag"]}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "name": "Sony Alpha a6400 — 16–50 mm lens kit",
+    "model": "Alpha a6400",
+    "brand": "Sony",
+    "category": "Camera",
+    "specifications": {"camera_type": "Mirrorless", "lens": "16–50 mm", "included_accessories": ["Battery", "Charger", "Carry bag"]}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "name": "Galaxy Tab S9 — 128 GB / Wi-Fi",
+    "model": "Galaxy Tab S9",
+    "brand": "Samsung",
+    "category": "Tablet",
+    "specifications": {"storage_gb": 128, "connectivity": "Wi-Fi", "stylus_included": true}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "name": "Galaxy Tab S9 — 256 GB / Wi-Fi",
+    "model": "Galaxy Tab S9",
+    "brand": "Samsung",
+    "category": "Tablet",
+    "specifications": {"storage_gb": 256, "connectivity": "Wi-Fi", "stylus_included": true}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000007",
+    "name": "Sony WH-1000XM5 — Wireless headphones",
+    "model": "WH-1000XM5",
+    "brand": "Sony",
+    "category": "Headphones",
+    "specifications": {"connection": "Bluetooth", "noise_cancelling": true, "microphone": true}
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000008",
+    "name": "Audio-Technica ATH-M50x — Wired headphones",
+    "model": "ATH-M50x",
+    "brand": "Audio-Technica",
+    "category": "Headphones",
+    "specifications": {"connection": "3.5 mm cable", "noise_cancelling": false, "microphone": false}
+  }
+]
