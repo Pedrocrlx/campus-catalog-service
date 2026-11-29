@@ -38,7 +38,69 @@ uv run ruff check --fix .
 uv run ruff format .
 ```
 
+Makefile shortcuts: `make lint`, `make lint-fix`, `make format`, and
+`make format-check`. Run `make check` for both lint and formatting checks.
+
+## Tests and CI
+
+Install development dependencies with `uv sync`, then run:
+
+```sh
+make test
+# Equivalent: uv run --locked pytest
+```
+
+Pytest discovers tests under `tests/` and adds `src/` to the import path through
+`pyproject.toml`. `tests/test_health.py` is a simple pytest example that calls
+the public health endpoint and checks its response. Pytest also runs the existing
+unittest-based device-listing tests. These tests do not require Docker or Cosmos DB.
+
+The [CI workflow](.github/workflows/ci.yaml) runs on pushes to `main` and pull
+requests targeting `main` or `dev`. It checks Ruff linting and formatting, runs
+pytest, then builds the Docker runtime image only after all checks pass.
+The workflow does not push an image or deploy the service.
+
 ## Run locally
+
+### Docker Compose
+
+Start FastAPI and the local Cosmos DB NoSQL emulator:
+
+```sh
+docker compose up --build -d
+docker compose logs -f catalog
+```
+
+- API: `http://localhost:8000/devices`
+- API documentation: `http://localhost:8000/docs`
+- Cosmos Data Explorer: `http://localhost:1234`
+- Cosmos endpoint from the host: `http://localhost:8081`
+- Cosmos readiness: `http://localhost:8080/ready`
+
+The API still returns sample data from its in-memory adapter. The emulator runs
+alongside it but is not connected to the repository yet. A future Cosmos adapter
+will use `http://cosmos:8081` from inside the Compose network.
+
+The [Cosmos DB emulator](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator-linux)
+supports the NoSQL API used in production. SQLite is relational and would require
+a different adapter and query implementation. The emulator uses HTTP locally and
+does not enforce authentication; published ports are bound to localhost.
+Production uses Azure Cosmos DB with HTTPS and managed identity.
+
+Source changes reload automatically through the Compose bind mount. Rebuild after
+dependency changes. Emulator data persists in the `cosmos-data` volume when you
+run `docker compose down`. The Data Explorer can take a little time to start.
+
+The Dockerfile's `build` stage installs locked runtime dependencies. Its `runtime`
+stage runs as a non-root user with application code and the resulting virtual
+environment. It runs without reload outside Compose:
+
+```sh
+docker build --target runtime -t campus-catalog-service .
+docker run --rm -p 127.0.0.1:8000:8000 campus-catalog-service
+```
+
+### Without Docker
 
 ```sh
 uv run uvicorn main:app --app-dir src --reload
