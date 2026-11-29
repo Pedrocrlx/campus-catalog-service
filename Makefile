@@ -1,29 +1,32 @@
 # Run Ruff checks and manage the local Docker Compose environment.
-.PHONY: lint lint-fix format format-check check test up down down-clean
+.DEFAULT_GOAL := help
+.PHONY: help lint lint-fix format format-check check test up down down-clean
 
-lint:
+help: ## Show available commands and their descriptions.
+	@awk 'BEGIN { print "Usage: make <command>\n" } /^[a-zA-Z0-9_-]+:.*## / { split($$0, parts, "## "); split(parts[1], target, ":"); printf "  %-16s %s\n", target[1], parts[2] }' $(MAKEFILE_LIST)
+
+lint: ## Check code for lint errors with Ruff.
 	uv run --locked ruff check .
 
-lint-fix:
+lint-fix: ## Apply automatic Ruff lint fixes.
 	uv run --locked ruff check --fix .
 
-format:
+format: ## Format Python files with Ruff.
 	uv run --locked ruff format .
 
-format-check:
+format-check: ## Check formatting without changing files.
 	uv run --locked ruff format --check .
 
-check: lint format-check
+check: lint format-check ## Run lint and formatting checks.
 
-test:
+test: ## Run the test suite with pytest.
 	uv run --locked pytest
 
-up:
+up: ## Build and start local services; seed a fresh database volume.
 	docker compose up --build
 
-down:
+down: ## Stop and remove local containers, preserving database volumes.
 	docker compose down
 
-# Delete local database volumes and remove orphan containers.
-down-clean:
+down-clean: ## Stop services and remove volumes and orphans; deletes local database data.
 	docker compose down -v --remove-orphans
