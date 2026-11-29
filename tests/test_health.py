@@ -1,3 +1,5 @@
+"""Check that the public health endpoint reports the application is running."""
+
 import unittest
 
 from fastapi.testclient import TestClient

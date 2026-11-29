@@ -7,10 +7,8 @@ from domain.device_model import DeviceModel
 
 
 class ListDevices:
-
     def __init__(self, repository: DeviceModelRepository):
         self.repository = repository
 
     async def execute(self) -> list[DeviceModel]:
         return await self.repository.list_all()
-

@@ -18,6 +18,26 @@ uv sync
 This installs `fastapi[standard]`, including the FastAPI CLI and Uvicorn, into the
 local `.venv` using `uv.lock`.
 
+## Linting and formatting
+
+Ruff is installed as a development dependency by `uv sync`. Its configuration in
+`pyproject.toml` checks common errors, unused imports, import ordering, and module
+docstrings, and formats code with an 88-character line-length target.
+
+Check the code without changing files:
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Apply automatic lint fixes and formatting:
+
+```sh
+uv run ruff check --fix .
+uv run ruff format .
+```
+
 ## Run locally
 
 ```sh
