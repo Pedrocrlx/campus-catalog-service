@@ -1,21 +1,42 @@
-"""Expose public catalog HTTP endpoints and wire the application dependencies.
+"""Expose catalog HTTP endpoints and wire application dependencies."""
 
-The catalog currently uses sample data from an in-memory repository.
-"""
+import os
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
-from adapters.in_memory_device_model_repository import InMemoryDeviceModelRepository
+from adapters.outbound.cosmos_connection import connect_to_catalog
+from adapters.outbound.cosmos_device_model_repository import (
+    CosmosDeviceModelRepository,
+)
 from application.use_cases.list_devices import ListDevices
 from domain.device_model import DeviceModel
 
-app = FastAPI(title="Campus Catalog Service")
-list_devices = ListDevices(InMemoryDeviceModelRepository())
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    async with connect_to_catalog(
+        endpoint=os.environ["COSMOS_ENDPOINT"],
+        environment=os.environ.get("APP_ENV", "dev"),
+        key=os.environ.get("COSMOS_KEY"),
+    ) as container:
+        repository = CosmosDeviceModelRepository(container)
+        app.state.list_devices = ListDevices(repository)
+
+        yield
+
+
+app = FastAPI(
+    title="Campus Catalog Service",
+    lifespan=lifespan,
+)
 
 
 @app.get("/devices", response_model=list[DeviceModel])
-async def get_devices() -> list[DeviceModel]:
-    """Return catalog models publicly, without requiring authentication."""
+async def get_devices(request: Request) -> list[DeviceModel]:
+    """Return catalog models publicly."""
+    list_devices: ListDevices = request.app.state.list_devices
     return await list_devices.execute()
 
 

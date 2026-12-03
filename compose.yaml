@@ -4,6 +4,11 @@ services:
     build:
       context: .
       target: runtime
+    environment:
+      APP_ENV: dev
+      COSMOS_ENDPOINT: http://cosmos:8081
+      # Safe Base64 placeholder: the local vNext emulator ignores authentication.
+      COSMOS_KEY: bG9jYWwtZW11bGF0b3I=
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
