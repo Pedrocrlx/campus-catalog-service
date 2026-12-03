@@ -77,9 +77,9 @@ docker compose logs -f catalog
 - Cosmos endpoint from the host: `http://localhost:8081`
 - Cosmos readiness: `http://localhost:8080/ready`
 
-The API still returns sample data from its in-memory adapter. The emulator runs
-alongside it but is not connected to the repository yet. A future Cosmos adapter
-will use `http://cosmos:8081` from inside the Compose network.
+The API queries the seeded emulator through its async Cosmos repository. Compose
+sets `APP_ENV=dev`, `COSMOS_ENDPOINT=http://cosmos:8081`, and a safe emulator key
+directly on the catalog service. No real environment file is required for Compose.
 
 The [Cosmos DB emulator](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator-linux)
 supports the NoSQL API used in production. SQLite is relational and would require
@@ -97,14 +97,20 @@ environment. It runs without reload outside Compose:
 
 ```sh
 docker build --target runtime -t campus-catalog-service .
-docker run --rm -p 127.0.0.1:8000:8000 campus-catalog-service
+docker run --rm --env-file .env -p 127.0.0.1:8000:8000 campus-catalog-service
 ```
 
 ### Without Docker
 
+Start the emulator with `docker compose up -d cosmos`. Create or update your local
+`.env` yourself using `.env.example` as a reference. Then run:
+
 ```sh
-uv run uvicorn main:app --app-dir src --reload
+uv run --locked --env-file .env uvicorn main:app --app-dir src --reload
 ```
+
+For a standalone API container, use an endpoint reachable from that container;
+`localhost` refers to the container itself. Compose handles this with service DNS.
 
 The development server listens on `http://127.0.0.1:8000`. Test the public health
 check from another terminal:
@@ -153,10 +159,77 @@ docker compose exec -T cosmos cosmoshell.sh -c 'import /seed/seed.json --databas
 That import replaces matching IDs and leaves other records intact. No Python
 seeding script or Cosmos SDK installation is needed.
 
-The API still uses its in-memory adapter, so seeding does not change `/devices`
-yet. This command targets only the local emulator. Azure seeding will use a
+The API reads these seeded documents through `/devices`. This import command
+targets only the local emulator. Azure seeding will use a
 separate write-capable identity and pre-provisioned resources; the API's runtime
 identity will remain read-only.
+
+### Development and Azure connections
+
+`APP_ENV` selects authentication. `dev` is the default; any other value except
+`prod` fails at startup. Set the endpoint separately for the selected environment.
+Changing the mode does not provision infrastructure or copy emulator data.
+
+| Variable | Development | Azure production or Azure E2E environment |
+| --- | --- | --- |
+| `APP_ENV` | `dev` | `prod` |
+| `COSMOS_ENDPOINT` | `http://localhost:8081` on host; `http://cosmos:8081` in Compose | Provisioned account HTTPS endpoint, such as `https://your-account.documents.azure.com:443/` |
+| `COSMOS_KEY` | Safe Base64 emulator placeholder from `.env.example` | Unused; may be omitted |
+
+Create and update real environment files yourself. Configure Azure variables in
+Container Apps application settings or your deployment tooling. The local Compose
+file deliberately supplies emulator settings; it is not the production deployment.
+
+The connection helper in `src/adapters/outbound/cosmos_connection.py` uses the
+async Cosmos SDK. In `prod`, it obtains tokens using a system-assigned
+`ManagedIdentityCredential`. The FastAPI lifespan keeps one client open per app
+process and closes both the client and credential at shutdown or startup failure.
+The repository performs queries and converts documents to domain models. Neither
+component creates databases, containers, or seed data. Importing the application
+does not open a database connection. Startup prepares the client; a successful
+`GET /devices` is the connectivity and read-permission check.
+
+Before running against Azure:
+
+1. Provision the Cosmos DB for NoSQL account, database `campus-catalog`, and
+   container `catalog-data` with partition key `/id`.
+2. Load representative data using a separate write-capable identity. Do not use
+   the runtime service identity for seeding.
+3. Enable a system-assigned managed identity on the Azure service hosting Catalog.
+4. Assign that identity the Cosmos DB **data-plane** `Cosmos DB Built-in Data Reader`
+   role scoped to the catalog container (including the required metadata access).
+   An Azure resource-management Reader role alone does not grant data access.
+5. Allow network access from Catalog to the Cosmos endpoint. Configure private
+   networking/DNS if required by the deployment.
+6. Set `APP_ENV=prod` and `COSMOS_ENDPOINT` on Catalog, then deploy the runtime image.
+   Production requires HTTPS and never falls back to the emulator key.
+
+`ManagedIdentityCredential` requires an Azure managed identity endpoint. Selecting
+`prod` on an ordinary laptop does not provide an identity. For Azure E2E tests,
+run Catalog on an Azure service with its managed identity; the HTTP test runner
+can run elsewhere with network access to the API. Use a dedicated test Cosmos
+account/container deployment and test data rather than customer production data.
+
+References: [Python Cosmos authentication](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-python-get-started),
+[Cosmos data-plane RBAC](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/how-to-connect-role-based-access-control),
+and [vNext emulator authentication](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator-linux#authentication).
+
+### Manual end-to-end checks
+
+For local development:
+
+```sh
+docker compose up --build -d
+curl --fail http://localhost:8080/ready
+curl --fail http://localhost:8000/devices
+```
+
+Wait for emulator readiness and API startup before requesting `/devices`. On an
+unchanged freshly seeded volume, expect eight configurations, including the two
+MacBook memory configurations. `/health` is liveness only; it does not prove
+Cosmos connectivity. On Azure, request `/devices` from the deployed API and check
+that it returns the provisioned test data. These manual checks do not run as part
+of the unit suite or CI, and Azure provisioning is separate work.
 
 ### Public endpoint
 
@@ -166,14 +239,13 @@ Open `http://127.0.0.1:8000/devices` in your browser, or run:
 curl http://127.0.0.1:8000/devices
 ```
 
-This public endpoint returns two sample device models as a JSON array. No login
-is required. The data is held in memory for local exploration; Cosmos DB is not
-connected yet. Availability belongs to the Loan service and is not included.
+This public endpoint returns catalog configurations from Cosmos DB as a JSON
+array. No login is required. Availability belongs to the Loan service and is not included.
 
 Follow the request through these files:
 
 1. `src/main.py`: the HTTP endpoint calls `ListDevices.execute()`.
 2. `src/application/use_cases/list_devices.py`: the use case calls `repository.list_all()`.
 3. `src/application/ports/device_model_repository.py`: the port defines that repository method.
-4. `src/adapters/in_memory_device_model_repository.py`: the adapter supplies sample `DeviceModel` objects.
+4. `src/adapters/outbound/cosmos_device_model_repository.py`: the adapter queries Cosmos and maps documents to `DeviceModel` objects.
 5. FastAPI converts the returned objects into JSON for the response.
