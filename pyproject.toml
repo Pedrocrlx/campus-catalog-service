@@ -24,6 +24,9 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "--strict-config --strict-markers"
 
+[tool.pyright]
+extraPaths = ["src"]
+
 [dependency-groups]
 dev = [
     "pre-commit>=4.7.0",
