@@ -5,7 +5,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from urllib.parse import urlsplit
 
 from azure.cosmos.aio import ContainerProxy, CosmosClient
-from azure.identity.aio import ManagedIdentityCredential
+from azure.identity.aio import AzureCliCredential, ManagedIdentityCredential
 
 
 @asynccontextmanager
@@ -14,17 +14,31 @@ async def connect_to_catalog(
     environment: str,
     key: str | None = None,
 ) -> AsyncGenerator[ContainerProxy]:
-    """Use an emulator key in dev or system-assigned managed identity in prod."""
-    if environment not in {"dev", "prod"}:
-        raise ValueError("APP_ENV must be 'dev' or 'prod'.")
+    """Open a catalog container using the configured authentication mode.
+
+    Args:
+        endpoint: The Cosmos account or emulator URL.
+        environment: The authentication mode, `dev`, `azure-local`, or `prod`.
+        key: The emulator key used in `dev`.
+
+    Yields:
+        The container proxy for the existing Catalog data.
+
+    Raises:
+        ValueError: If the mode, endpoint, or emulator key is invalid.
+    """
+    if environment not in {"dev", "azure-local", "prod"}:
+        raise ValueError("APP_ENV must be 'dev', 'azure-local', or 'prod'.")
     endpoint_parts = urlsplit(endpoint)
     if endpoint_parts.scheme not in {"http", "https"} or not endpoint_parts.hostname:
         raise ValueError("COSMOS_ENDPOINT must be an HTTP or HTTPS URL.")
-    if environment == "prod" and endpoint_parts.scheme != "https":
-        raise ValueError("COSMOS_ENDPOINT must use HTTPS in prod.")
+    if environment != "dev" and endpoint_parts.scheme != "https":
+        raise ValueError(f"COSMOS_ENDPOINT must use HTTPS in {environment}.")
     async with AsyncExitStack() as stack:
         if environment == "prod":
             credential = await stack.enter_async_context(ManagedIdentityCredential())
+        elif environment == "azure-local":
+            credential = await stack.enter_async_context(AzureCliCredential())
         else:
             if not key:
                 raise ValueError("COSMOS_KEY is required in dev.")

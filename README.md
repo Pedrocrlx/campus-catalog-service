@@ -64,7 +64,9 @@ The workflow does not push an image or deploy the service.
 
 ### Docker Compose
 
-Start FastAPI and the local Cosmos DB NoSQL emulator:
+Set `APP_ENV=dev`, `COSMOS_ENDPOINT=http://cosmos:8081`, and the safe emulator
+`COSMOS_KEY` from `.env.example` in your local `.env`. Then start FastAPI and
+the local Cosmos DB NoSQL emulator:
 
 ```sh
 docker compose up --build -d
@@ -77,9 +79,8 @@ docker compose logs -f catalog
 - Cosmos endpoint from the host: `http://localhost:8081`
 - Cosmos readiness: `http://localhost:8080/ready`
 
-The API queries the seeded emulator through its async Cosmos repository. Compose
-sets `APP_ENV=dev`, `COSMOS_ENDPOINT=http://cosmos:8081`, and a safe emulator key
-directly on the catalog service. No real environment file is required for Compose.
+The API queries the seeded emulator through its async Cosmos repository. To use
+an Azure account instead, follow [the local Azure instructions](#development-and-azure-connections).
 
 The [Cosmos DB emulator](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator-linux)
 supports the NoSQL API used in production. SQLite is relational and would require
@@ -166,19 +167,19 @@ identity will remain read-only.
 
 ### Development and Azure connections
 
-`APP_ENV` selects authentication. `dev` is the default; any other value except
-`prod` fails at startup. Set the endpoint separately for the selected environment.
-Changing the mode does not provision infrastructure or copy emulator data.
+`APP_ENV` selects authentication. Set it explicitly for the environment you want
+to run. Set the endpoint separately. Changing the mode does not provision
+infrastructure or copy emulator data.
 
-| Variable | Development | Azure production or Azure E2E environment |
-| --- | --- | --- |
-| `APP_ENV` | `dev` | `prod` |
-| `COSMOS_ENDPOINT` | `http://localhost:8081` on host; `http://cosmos:8081` in Compose | Provisioned account HTTPS endpoint, such as `https://your-account.documents.azure.com:443/` |
-| `COSMOS_KEY` | Safe Base64 emulator placeholder from `.env.example` | Unused; may be omitted |
+| Variable | Local emulator | Local API with Azure Cosmos DB | API deployed in Azure |
+| --- | --- | --- | --- |
+| `APP_ENV` | `dev` | `azure-local` | `prod` |
+| `COSMOS_ENDPOINT` | `http://localhost:8081` on host or `http://cosmos:8081` in Compose | Azure account HTTPS endpoint | Azure account HTTPS endpoint |
+| `COSMOS_KEY` | Safe Base64 emulator placeholder from `.env.example` | Unused | Unused |
 
-Create and update real environment files yourself. Configure Azure variables in
-Container Apps application settings or your deployment tooling. The local Compose
-file deliberately supplies emulator settings; it is not the production deployment.
+Create and update real environment files yourself. Copy the Azure account HTTPS
+endpoint from the Cosmos DB account in the Azure portal. Configure deployed API
+variables in Container Apps application settings or your deployment tooling.
 
 The connection helper in `src/adapters/outbound/cosmos_connection.py` uses the
 async Cosmos SDK. In `prod`, it obtains tokens using a system-assigned
@@ -189,7 +190,23 @@ component creates databases, containers, or seed data. Importing the application
 does not open a database connection. Startup prepares the client; a successful
 `GET /devices` is the connectivity and read-permission check.
 
-Before running against Azure:
+To run the API on your computer against Azure Cosmos DB, grant your Azure
+developer account the Cosmos DB data-plane **Cosmos DB Built-in Data Reader**
+role and ensure your computer can reach the account endpoint. Set
+`APP_ENV=azure-local` and `COSMOS_ENDPOINT` in your local `.env`, then run on
+the host where Azure CLI is installed:
+
+```sh
+az login
+uv run --locked --env-file .env uvicorn main:app --app-dir src --reload
+```
+
+Request `GET /devices` to check the connection and permissions. An empty array
+is expected if the Azure container has no catalog documents. The local mode
+uses the Azure CLI session available to the API process. The Catalog Docker
+image does not include Azure CLI, so use the host command for this mode.
+
+Before deploying the API to Azure:
 
 1. Provision the Cosmos DB for NoSQL account, database `campus-catalog`, and
    container `catalog-data` with partition key `/id`.

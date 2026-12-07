@@ -30,3 +30,6 @@ down: ## Stop and remove local containers, preserving database volumes.
 
 down-clean: ## Stop services and remove volumes and orphans; deletes local database data.
 	docker compose down -v --remove-orphans
+
+api-local: ## Run API local to test CosmosDB deployed
+	uv run --locked --env-file .env uvicorn main:app --app-dir src --reload
