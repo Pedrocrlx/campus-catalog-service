@@ -5,7 +5,6 @@ which can have multiple physical units owned by the campus.
 """
 
 from dataclasses import dataclass, field
-from typing import Any
 from uuid import UUID
 
 
@@ -16,4 +15,6 @@ class DeviceModel:
     model: str
     brand: str
     category: str
-    specifications: dict[str, Any] = field(default_factory=dict)
+    specifications: dict[str, str | int | bool | list[str]] = field(
+        default_factory=dict
+    )

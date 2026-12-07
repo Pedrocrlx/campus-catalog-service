@@ -7,8 +7,15 @@ from domain.device_model import DeviceModel
 
 
 class ListDevices:
-    def __init__(self, repository: DeviceModelRepository):
-        self.repository = repository
+    """List the device models available in the catalog."""
+
+    def __init__(self, repository: DeviceModelRepository) -> None:
+        """Initialize the use case with a device model repository.
+
+        Args:
+            repository: The repository used to list catalog device models.
+        """
+        self.repository: DeviceModelRepository = repository
 
     async def execute(self) -> list[DeviceModel]:
         return await self.repository.list_all()
