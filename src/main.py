@@ -16,6 +16,17 @@ from domain.device_model import DeviceModel
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Manage the Cosmos DB connection for the lifetime of the application.
+
+    Initialize the device-listing use case at startup and close the Cosmos DB
+    connection when the application shuts down.
+
+    Args:
+        app: The FastAPI application whose state holds the device-listing use case.
+
+    Yields:
+        None: Control returns to FastAPI while the Cosmos DB connection stays open.
+    """
     async with connect_to_catalog(
         endpoint=os.environ["COSMOS_ENDPOINT"],
         environment=os.environ.get("APP_ENV", "dev"),
