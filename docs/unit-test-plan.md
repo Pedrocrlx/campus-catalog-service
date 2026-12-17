@@ -10,7 +10,7 @@ Run the unit suite with `make test` (`uv run --locked pytest`). Use small in-mem
 
 ## HTTP and integration tests
 
-- **HTTP contract**. Use FastAPI's test client with a fake repository and no Cosmos connection. Check that `GET /health` returns `200` with `{"status": "ok"}` and that unauthenticated `GET /devices` returns `200` with the expected JSON fields, including `[]` for an empty catalog. The catalog payload should contain only device-model metadata. Physical units and availability belong to Loan.
+- **HTTP contract**. Invoke Azure Functions handlers with a fake Cosmos container and no Cosmos connection. Check that `GET /health` returns `200` with `{"status": "ok"}` and that unauthenticated `GET /devices` returns `200` with the expected JSON fields, including `[]` for an empty catalog. The catalog payload should contain only device-model metadata. Physical units and availability belong to Loan.
 - **Cosmos integration**. Automate a read against seeded data in the emulator or a dedicated Azure test environment to verify real queries and document compatibility. Verify managed identity permissions in Azure.
 - **Future catalog rules**. Add cases for brand, model, and category searches once their behavior is defined. Cover matching and no results, then test any specified input validation or filter combinations at the layer that implements them.
 
@@ -18,4 +18,4 @@ Run the unit suite with `make test` (`uv run --locked pytest`). Use small in-mem
 
 - The persistence lecture demonstrates injecting a repository through its port so the use case can run with a fake. [Week 4, slides 9–10](https://drive.google.com/file/d/1II-RCtIK1y--b_nRs8hY6EyDdrfY766U/view)
 - The assessment expects automated unit and integration tests, effective use of fakes, and visible CI results. Its concurrency and idempotency criteria apply at system level. Cover concurrent reservations and retry-safe state changes in the services that own those operations. [Assessment specification and marking rubric](https://drive.google.com/file/d/1NZaQbjqlBUWEhajibpZxsxs4xorimN21/view)
-- The [current CI workflow](../.github/workflows/ci.yaml) runs `make test` before building the runtime image. Add a visible integration test run and report Python coverage. Session 11 uses 80% as the lab's coverage gate and expects test failures to block deployment. The current workflow has no coverage gate or deployment job. [Session 11, slides 183–186](https://drive.google.com/file/d/1OQRQS9zQyXSg7MjXZ0E6D-Gmn5TJxdTZ/view)
+- The [current CI workflow](../.github/workflows/ci.yaml) runs `make test` before packaging the Function for remote build. Add a visible integration test run and report Python coverage. Session 11 uses 80% as the lab's coverage gate and expects test failures to block deployment. The current workflow has no coverage gate or deployment job. [Session 11, slides 183–186](https://drive.google.com/file/d/1OQRQS9zQyXSg7MjXZ0E6D-Gmn5TJxdTZ/view)

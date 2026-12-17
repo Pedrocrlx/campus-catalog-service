@@ -33,7 +33,7 @@ def test_list_all_maps_cosmos_document_to_device_model() -> None:
         }
 
     container = Mock(spec=ContainerProxy)
-    container.query_items.return_value = documents()
+    container.query_items = Mock(return_value=documents())
     repository = CosmosDeviceModelRepository(container)
 
     devices = asyncio.run(repository.list_all())
@@ -60,7 +60,7 @@ def test_list_all_returns_empty_list_when_container_is_empty() -> None:
             yield row
 
     container = Mock(spec=ContainerProxy)
-    container.query_items.return_value = documents()
+    container.query_items = Mock(return_value=documents())
     repository = CosmosDeviceModelRepository(container)
 
     devices = asyncio.run(repository.list_all())
