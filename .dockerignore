@@ -1,9 +1,0 @@
-# Limit the build context to dependency manifests and application code.
-**
-!Dockerfile
-!pyproject.toml
-!uv.lock
-!src/
-!src/**
-**/__pycache__/
-**/*.py[cod]

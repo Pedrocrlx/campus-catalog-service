@@ -1,4 +1,4 @@
-# Check Python quality and tests before building the runtime Docker image.
+# Check the catalog and build its Azure Functions source package.
 name: CI
 
 on:
@@ -37,14 +37,14 @@ jobs:
       - name: Run pytest
         run: make test
 
-  build:
-    name: Build runtime image
-    needs: checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
+      - name: Verify deployment dependencies and HTTP triggers
+        run: |
+          make requirements
+          git diff --exit-code src/requirements.txt
+          uv run --locked python -c "import sys; sys.path.insert(0, 'src'); from function_app import app; assert app.get_functions()"
+      - name: Package Function for remote build
+        run: git archive --format=zip -o catalog.zip HEAD:src
+      - uses: actions/upload-artifact@v4
         with:
-          persist-credentials: false
-      - name: Build Docker image
-        run: docker build --target runtime --tag campus-catalog-service:ci .
+          name: catalog-function
+          path: catalog.zip

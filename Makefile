@@ -1,6 +1,6 @@
-# Run Ruff checks and manage the local Docker Compose environment.
+# Manage local development, tests and Azure deployment.
 .DEFAULT_GOAL := help
-.PHONY: help lint lint-fix format format-check check test up down down-clean
+.PHONY: help lint lint-fix format format-check check test up down down-clean api-local requirements
 
 help: ## Show available commands and their descriptions.
 	@awk 'BEGIN { print "Usage: make <command>\n" } /^[a-zA-Z0-9_-]+:.*## / { split($$0, parts, "## "); split(parts[1], target, ":"); printf "  %-16s %s\n", target[1], parts[2] }' $(MAKEFILE_LIST)
@@ -22,8 +22,8 @@ check: lint format-check ## Run lint and formatting checks.
 test: ## Run the test suite with pytest.
 	uv run --locked pytest
 
-up: ## Build and start local services; seed a fresh database volume.
-	docker compose up --build
+up: ## Start the Cosmos DB emulator; seed a fresh database volume.
+	docker compose up -d
 
 down: ## Stop and remove local containers, preserving database volumes.
 	docker compose down
@@ -31,5 +31,8 @@ down: ## Stop and remove local containers, preserving database volumes.
 down-clean: ## Stop services and remove volumes and orphans; deletes local database data.
 	docker compose down -v --remove-orphans
 
-api-local: ## Run API local to test CosmosDB deployed
-	uv run --locked --env-file .env uvicorn main:app --app-dir src --reload
+api-local: ## Start the Functions host with settings from .env.
+	cd src && FUNCTIONS_WORKER_RUNTIME=python uv run --locked --env-file ../.env func start
+
+requirements: ## Export locked dependencies for the Functions remote build.
+	uv export --locked --no-dev --no-hashes --no-emit-project -o src/requirements.txt

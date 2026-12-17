@@ -7,7 +7,7 @@ dependencies = [
     "aiohttp>=3.14.5",
     "azure-cosmos>=4.17.1",
     "azure-identity>=1.27.1",
-    "fastapi[standard]>=0.162.2",
+    "azure-functions>=1.23",
 ]
 
 [tool.ruff]
@@ -21,10 +21,12 @@ select = ["E4", "E7", "E9", "F", "I", "D100", "D104"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = [".", "src"]
 addopts = "--strict-config --strict-markers"
 
 [tool.pyright]
+venvPath = "."
+venv = ".venv"
 extraPaths = ["src"]
 
 [dependency-groups]

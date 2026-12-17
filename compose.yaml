@@ -1,18 +1,5 @@
-# Run the catalog API and Cosmos DB NoSQL emulator for local development.
+# Run and seed the local Cosmos emulator for the HTTP Function.
 services:
-  catalog:
-    build:
-      context: .
-      target: runtime
-    env_file:
-      - .env
-      # COSMOS_KEY: bG9jYWwtZW11bGF0b3I=
-    ports:
-      - "127.0.0.1:8000:8000"
-    volumes:
-      - ./src:/app/src:ro
-    command: ["uvicorn", "main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "src"]
-
   cosmos:
     image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest
     environment:

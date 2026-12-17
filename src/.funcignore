@@ -1,0 +1,7 @@
+# Keep local settings and Python caches out of deployments.
+local.settings.json
+.env*
+.venv/
+__pycache__/
+*.pyc
+.python_packages/
