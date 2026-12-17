@@ -9,3 +9,8 @@ __pycache__/
 .terraform/
 *.tfstate
 *.tfstate.*
+local.settings.json
+.python_packages/
+*.tfvars
+*.tfvars.json
+*.tfplan
