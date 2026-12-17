@@ -47,7 +47,9 @@ resource "azurerm_function_app_flex_consumption" "catalog" {
     COSMOS_ENDPOINT = azurerm_cosmosdb_account.catalog.endpoint
   }
 
-  site_config {}
+  site_config {
+    application_insights_connection_string = azurerm_application_insights.test.connection_string
+  }
 }
 
 resource "azurerm_cosmosdb_sql_role_assignment" "catalog_reader" {

@@ -112,3 +112,18 @@ For code changes, run `make deploy` followed by `make smoke-test`. For new
 models, run `make seed` followed by `make smoke-test`. The smoke test retries
 for about 90 seconds while the Function starts. To print the public URL, run
 `terraform -chdir=infra output -raw devices_url`.
+
+### Check Application Insights
+
+Terraform connects the Function App to `catalog-test-appinsights`. Run
+`make smoke-test` to generate requests. In the Azure portal, open that
+Application Insights resource and select **Logs**. Allow a few minutes for
+requests to appear, then run this query to check the latest invocations.
+
+```kusto
+requests
+| where timestamp > ago(30m)
+| project timestamp, name, resultCode, success, duration
+| order by timestamp desc
+| take 20
+```
