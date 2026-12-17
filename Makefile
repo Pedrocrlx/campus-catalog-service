@@ -36,3 +36,32 @@ api-local: ## Start the Functions host with settings from .env.
 
 requirements: ## Export locked dependencies for the Functions remote build.
 	uv export --locked --no-dev --no-hashes --no-emit-project -o src/requirements.txt
+
+.PHONY: infra-apply seed deploy smoke-test deploy-all nuke
+
+infra-apply: ## Review and apply the Azure infrastructure changes.
+	terraform -chdir=infra init
+	terraform -chdir=infra validate
+	terraform -chdir=infra plan
+	terraform -chdir=infra apply
+
+seed: ## Add missing models from seed.json using your Azure CLI identity.
+	@endpoint=$$(terraform -chdir=infra output -raw cosmos_endpoint) && \
+		PYTHONPATH=src uv run --locked python -m scripts.seed_catalog "$$endpoint"
+
+deploy: ## Publish the Python Function with a remote build.
+	@app=$$(terraform -chdir=infra output -raw function_name) && \
+		cd src && uv run --locked func azure functionapp publish "$$app" --python --build remote
+
+smoke-test: ## Check the public health endpoint and seeded device IDs.
+	@url=$$(terraform -chdir=infra output -raw devices_url) && \
+		uv run --locked python -m scripts.smoke_test "$$url"
+
+deploy-all: ## Apply infrastructure, seed, publish and check the catalog in order.
+	$(MAKE) infra-apply
+	$(MAKE) seed
+	$(MAKE) deploy
+	$(MAKE) smoke-test
+
+nuke: ## Destroy all resources at once.
+	terraform -chdir=infra destroy
