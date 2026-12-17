@@ -36,7 +36,7 @@ All seven containers from the updated Phase 1 Container diagram are included in 
 | Phase 1 container | MVP responsibility |
 | --- | --- |
 | **Web Application** | React/Vite frontend for browsing, sign-in, reservations and staff tasks. Deployed on Azure Container Apps. |
-| **Catalog Service** | Python/FastAPI API that provides equipment models, categories and details. Deployed on Azure Container Apps. |
+| **Catalog Service** | Public Python HTTP trigger on Azure Functions Flex Consumption. Lists device models and specifications from Cosmos DB. See [ADR 001 and C4 diagrams](adr-001-catalog-functions.md). |
 | **Catalog Data** | Device model information stored in Azure Cosmos DB for NoSQL. Only the Catalog Service accesses this database at runtime. |
 | **Loan Service** | Python/FastAPI API that manages physical equipment, availability, reservations, collections, returns and waitlists. Deployed on Azure Container Apps. |
 | **Loan Data** | Azure Database for PostgreSQL, accessed by the Loan Service. Transactions keep allocations and equipment statuses consistent. |
