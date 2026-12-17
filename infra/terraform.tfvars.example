@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and set your Azure deployment values.
+subscription_id   = "<subscription-id>"
+cloud_location    = "<azure-region>"
+seed_principal_id = "<entra-object-id-of-seed-user>"

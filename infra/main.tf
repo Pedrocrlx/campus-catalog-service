@@ -14,7 +14,7 @@ provider "azurerm" {
 
 resource "azurerm_resource_group" "campus_it" {
   name     = "campus-it-rg"
-  location = var.main_region
+  location = var.cloud_location
 }
 
 resource "azurerm_cosmosdb_account" "catalog" {
@@ -35,7 +35,7 @@ resource "azurerm_cosmosdb_account" "catalog" {
   }
 
   geo_location {
-    location          = var.main_region
+    location          = var.cloud_location
     failover_priority = 0
   }
 
@@ -58,4 +58,21 @@ resource "azurerm_cosmosdb_sql_container" "devices" {
   database_name       = azurerm_cosmosdb_sql_database.catalog.name
   partition_key_paths = ["/id"]
   # throughput          = 400
+}
+
+resource "azurerm_application_insights" "test" {
+  name                = "catalog-test-appinsights"
+  location            = azurerm_resource_group.campus_it.location
+  resource_group_name = azurerm_resource_group.campus_it.name
+  application_type    = "other"
+}
+
+resource "azurerm_cosmosdb_sql_role_assignment" "catalog_seed" {
+  resource_group_name = azurerm_resource_group.campus_it.name
+  account_name        = azurerm_cosmosdb_account.catalog.name
+  principal_id        = var.seed_principal_id
+
+  role_definition_id = "${azurerm_cosmosdb_account.catalog.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002"
+
+  scope = "${azurerm_cosmosdb_account.catalog.id}/dbs/${azurerm_cosmosdb_sql_database.catalog.name}/colls/${azurerm_cosmosdb_sql_container.devices.name}"
 }

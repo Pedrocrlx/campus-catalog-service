@@ -1,13 +1,6 @@
-variable "main_region" {
-  description = "Priority high for location"
+variable "cloud_location" {
+  description = "Azure region for the catalog resources."
   type        = string
-  default     = "germanywestcentral"
-}
-
-variable "backup_region" {
-  description = "Backup location"
-  type        = string
-  default     = "norwayeast"
 }
 
 variable "subscription_id" {
@@ -19,4 +12,9 @@ variable "cosmos_account_name" {
   description = "Globally unique name for the Cosmos DB account."
   type        = string
   default     = "catalog-test-account"
+}
+
+variable "seed_principal_id" {
+  description = "Object ID of the identity responsible for seeding Cosmos DB."
+  type        = string
 }
