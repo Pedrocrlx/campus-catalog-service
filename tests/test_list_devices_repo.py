@@ -111,3 +111,41 @@ def test_list_all_propagates_a_failure_while_reading_query_results() -> None:
         _ = asyncio.run(repository.list_all())
 
     assert raised.value is failure
+
+
+def test_filters_are_combined_and_parameterized() -> None:
+    """Verify filter values are passed as parameters to Cosmos."""
+    query_items = Mock(return_value=query_results())
+    container = Mock(spec=ContainerProxy, query_items=query_items)
+    repository = CosmosDeviceModelRepository(container)
+    assert (
+        asyncio.run(
+            repository.list_all(brand="Apple", model="Mac'Book", category="Laptop")
+        )
+        == []
+    )
+    query_items.assert_called_once_with(
+        query=(
+            "SELECT * FROM c WHERE STRINGEQUALS(c.brand, @brand, true) AND "
+            "CONTAINS(c.model, @model, true) AND STRINGEQUALS(c.category, @category, true)"
+        ),
+        parameters=[
+            {"name": "@brand", "value": "Apple"},
+            {"name": "@model", "value": "Mac'Book"},
+            {"name": "@category", "value": "Laptop"},
+        ],
+    )
+
+
+def test_get_by_id_queries_identifier_and_returns_none() -> None:
+    """Verify missing IDs use a parameterized query and return no model."""
+    query_items = Mock(return_value=query_results())
+    container = Mock(spec=ContainerProxy, query_items=query_items)
+    device_id = UUID("00000000-0000-0000-0000-000000000001")
+    assert (
+        asyncio.run(CosmosDeviceModelRepository(container).get_by_id(device_id)) is None
+    )
+    query_items.assert_called_once_with(
+        query="SELECT * FROM c WHERE c.id = @id",
+        parameters=[{"name": "@id", "value": str(device_id)}],
+    )

@@ -127,3 +127,24 @@ requests
 | order by timestamp desc
 | take 20
 ```
+
+### Catalog queries
+
+`GET /devices` lists public device configurations. Optional `brand` and
+`category` parameters match the complete value case-insensitively; `model`
+performs a case-insensitive substring search. Multiple parameters are combined
+with AND. For example, `/devices?brand=Apple&model=MacBook&category=Laptop`.
+No matches return an empty array. `GET /devices/{id}` returns one configuration
+by UUID, or 400 for a malformed UUID and 404 when it does not exist.
+
+### Cosmos integration test
+
+The integration test creates and deletes a uniquely named container in a
+**dedicated existing test database**. Configure `CATALOG_TEST_COSMOS_ENDPOINT`
+with the test account or emulator URL, `CATALOG_TEST_COSMOS_DATABASE` with the
+existing test database name, and `CATALOG_TEST_COSMOS_KEY` with its key in the
+shell or a secure test runner. Obtain the endpoint and key from your test Cosmos
+account or emulator; do not use production credentials. The account needs
+permission to create and delete containers and write test documents. Run
+`uv run --locked pytest tests/test_cosmos_integration.py -v`. The test skips
+when configuration is absent.
