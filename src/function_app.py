@@ -50,7 +50,7 @@ async def get_devices(req: func.HttpRequest) -> func.HttpResponse:
     )
 
 
-async def get_device(req: func.HttpRequest) -> func.HttpResponse:
+async def get_device_by_id(req: func.HttpRequest) -> func.HttpResponse:
     """Return public details for a single device configuration."""
     try:
         device_id = UUID(req.route_params.get("id", ""))
@@ -100,5 +100,5 @@ async def health_check(req: func.HttpRequest) -> func.HttpResponse:
 
 # Register routes separately so the SDK's builders do not replace typed handlers.
 app.route(route="devices", methods=["GET"])(get_devices)
-app.route(route="devices/{id}", methods=["GET"])(get_device)
+app.route(route="devices/{id}", methods=["GET"])(get_device_by_id)
 app.route(route="health", methods=["GET"])(health_check)

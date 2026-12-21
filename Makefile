@@ -40,21 +40,21 @@ requirements: ## Export locked dependencies for the Functions remote build.
 .PHONY: infra-apply seed deploy smoke-test deploy-all nuke
 
 infra-apply: ## Review and apply the Azure infrastructure changes.
-	terraform -chdir=infra init
-	terraform -chdir=infra validate
-	terraform -chdir=infra plan
-	terraform -chdir=infra apply
+	terraform -chdir=terraform init
+	terraform -chdir=terraform validate
+	terraform -chdir=terraform plan
+	terraform -chdir=terraform apply
 
 seed: ## Add missing models from seed.json using your Azure CLI identity.
-	@endpoint=$$(terraform -chdir=infra output -raw cosmos_endpoint) && \
+	@endpoint=$$(terraform -chdir=terraform output -raw cosmos_endpoint) && \
 		PYTHONPATH=src uv run --locked python -m scripts.seed_catalog "$$endpoint"
 
 deploy: ## Publish the Python Function with a remote build.
-	@app=$$(terraform -chdir=infra output -raw function_name) && \
+	@app=$$(terraform -chdir=terraform output -raw function_name) && \
 		cd src && uv run --locked func azure functionapp publish "$$app" --python --build remote
 
 smoke-test: ## Check the public health endpoint and seeded device IDs.
-	@url=$$(terraform -chdir=infra output -raw devices_url) && \
+	@url=$$(terraform -chdir=terraform output -raw devices_url) && \
 		uv run --locked python -m scripts.smoke_test "$$url"
 
 deploy-all: ## Apply infrastructure, seed, publish and check the catalog in order.
@@ -64,4 +64,4 @@ deploy-all: ## Apply infrastructure, seed, publish and check the catalog in orde
 	$(MAKE) smoke-test
 
 nuke: ## Destroy all resources at once.
-	terraform -chdir=infra destroy
+	terraform -chdir=terraform destroy

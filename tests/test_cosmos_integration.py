@@ -99,7 +99,7 @@ def test_cosmos_queries_and_details() -> None:
                         body=b"",
                         route_params={"id": ids[1]},
                     )
-                    detail = await function_app.get_device(detail_request)
+                    detail = await function_app.get_device_by_id(detail_request)
                     assert detail.status_code == 200
                     assert json.loads(detail.get_body())["specifications"] == {
                         "variant": 1

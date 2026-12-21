@@ -41,10 +41,11 @@ failures return 503 and invalid configuration or malformed documents return 500.
 Stop the host with Ctrl+C and run `make down`. The Cosmos volume persists.
 `make down-clean` deletes local volumes and their data.
 
-To query Azure Cosmos locally, sign in with `az login`,
-set APP_ENV=azure-local and COSMOS_ENDPOINT to the account HTTPS URL in .env,
-and restart the host. Your CLI identity needs Cosmos DB Built-in Data Reader
-access to campus-catalog/catalog-data. Only dev uses the emulator key.
+Use `APP_ENV=dev` for the local emulator. `make api-local` starts the local
+Functions host. If port 7071 is busy, check `ss -ltnp sport = :7071` on Linux
+and stop the previous host with Ctrl+C in its terminal before restarting.
+In Azure, `APP_ENV=prod` uses managed identity over HTTPS. Only the separate
+Azure seed script uses Azure CLI credentials for Cosmos access.
 
 ## Verification and packaging
 
@@ -68,10 +69,10 @@ because they contain storage credentials.
 az login
 az account set --subscription "<subscription-id>"
 az ad signed-in-user show --query id -o tsv
-cp -n infra/terraform.tfvars.example infra/terraform.tfvars
+cp -n terraform/terraform.tfvars.example terraform/terraform.tfvars
 ```
 
-Set `subscription_id` and `cloud_location` in `infra/terraform.tfvars`.
+Set `subscription_id` and `cloud_location` in `terraform/terraform.tfvars`.
 Use the user object ID printed above for `seed_principal_id`. Keep this file
 local. Choose a region that supports Flex Consumption and Cosmos DB serverless.
 For a new deployment, choose an available `cosmos_account_name` if the default
@@ -111,7 +112,7 @@ will not update that model in Azure.
 For code changes, run `make deploy` followed by `make smoke-test`. For new
 models, run `make seed` followed by `make smoke-test`. The smoke test retries
 for about 90 seconds while the Function starts. To print the public URL, run
-`terraform -chdir=infra output -raw devices_url`.
+`terraform -chdir=terraform output -raw devices_url`.
 
 ### Check Application Insights
 

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 import pytest
 from azure.cosmos.aio import ContainerProxy, CosmosClient, DatabaseProxy
 from azure.cosmos.exceptions import CosmosHttpResponseError
-from azure.identity.aio import AzureCliCredential, ManagedIdentityCredential
+from azure.identity.aio import ManagedIdentityCredential
 
 from adapters.outbound import cosmos_connection
 
@@ -46,7 +46,6 @@ class CosmosSDKDoubles:
             spec=ManagedIdentityCredential,
             return_value=self.credential,
         )
-        self.cli: Mock = Mock(spec=AzureCliCredential)
 
 
 @pytest.fixture
@@ -64,7 +63,6 @@ def sdk(monkeypatch: pytest.MonkeyPatch) -> CosmosSDKDoubles:
     monkeypatch.setattr(
         cosmos_connection, "ManagedIdentityCredential", doubles.managed_identity
     )
-    monkeypatch.setattr(cosmos_connection, "AzureCliCredential", doubles.cli)
     return doubles
 
 
@@ -91,7 +89,6 @@ def test_development_connects_with_the_emulator_key(
         url=DEVELOPMENT_ENDPOINT, credential="test-emulator-key"
     )
     sdk.managed_identity.assert_not_called()
-    sdk.cli.assert_not_called()
     sdk.get_database_client.assert_called_once_with("campus-catalog")
     sdk.get_container_client.assert_called_once_with("catalog-data")
     sdk.client_close.assert_awaited_once()
@@ -120,7 +117,6 @@ def test_production_uses_managed_identity_and_closes_resources_on_shutdown(
         url=PRODUCTION_ENDPOINT, credential=sdk.credential
     )
     sdk.managed_identity.assert_called_once_with()
-    sdk.cli.assert_not_called()
     sdk.identity_enter.assert_awaited_once()
     sdk.client_enter.assert_awaited_once()
     sdk.client_close.assert_awaited_once()
@@ -132,6 +128,13 @@ def test_production_uses_managed_identity_and_closes_resources_on_shutdown(
     [
         pytest.param(
             PRODUCTION_ENDPOINT, "staging", None, "APP_ENV must be", id="unknown-mode"
+        ),
+        pytest.param(
+            PRODUCTION_ENDPOINT,
+            "azure-local",
+            None,
+            "APP_ENV must be",
+            id="removed-mode",
         ),
         pytest.param(
             "catalog.example", "prod", None, "COSMOS_ENDPOINT", id="missing-scheme"
@@ -182,7 +185,6 @@ def test_invalid_configuration_is_rejected_before_sdk_initialization(
 
     sdk.client.assert_not_called()
     sdk.managed_identity.assert_not_called()
-    sdk.cli.assert_not_called()
 
 
 def test_startup_failure_closes_client_and_managed_identity(

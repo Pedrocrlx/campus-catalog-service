@@ -130,7 +130,7 @@ def test_details_rejects_malformed_id_without_connecting(catalog: MagicMock) -> 
     request = func.HttpRequest(
         "GET", "http://localhost/devices/bad", body=b"", route_params={"id": "bad"}
     )
-    response = asyncio.run(function_app.get_device(request))
+    response = asyncio.run(function_app.get_device_by_id(request))
     assert response.status_code == 400
     catalog.assert_not_called()
 
@@ -144,7 +144,7 @@ def test_details_returns_not_found(catalog: MagicMock) -> None:
         body=b"",
         route_params={"id": "00000000-0000-0000-0000-000000000001"},
     )
-    response = asyncio.run(function_app.get_device(request))
+    response = asyncio.run(function_app.get_device_by_id(request))
     assert response.status_code == 404
 
 
@@ -165,7 +165,7 @@ def test_details_returns_configuration_without_metadata(catalog: MagicMock) -> N
         body=b"",
         route_params={"id": str(device["id"])},
     )
-    response = asyncio.run(function_app.get_device(request))
+    response = asyncio.run(function_app.get_device_by_id(request))
     assert response.status_code == 200
     assert json.loads(response.get_body()) == device
 
